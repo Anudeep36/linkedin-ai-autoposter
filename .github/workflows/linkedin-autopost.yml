@@ -20,8 +20,9 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Create Buffer test draft
+      - name: Generate AI post and save Buffer draft
         env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
           BUFFER_CHANNEL_ID: ${{ vars.BUFFER_CHANNEL_ID }}
-        run: node buffer-draft-test.js
+        run: node autopost.js
