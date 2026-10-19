@@ -1,0 +1,35 @@
+
+name: LinkedIn AI AutoPoster
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linkedin-post:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Verify automation setup
+        env:
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          node -e "
+            for (const key of ['BUFFER_API_KEY', 'GEMINI_API_KEY']) {
+              if (!process.env[key]) {
+                throw new Error(key + ' is missing');
+              }
+            }
+            console.log('Both API secrets are configured.');
+          "
