@@ -35,9 +35,13 @@ function validatePost(post) {
     throw new Error("Post must include a question");
   }
 
-  if (!/[.!?]$/.test(post.trim())) {
-    throw new Error("Post appears incomplete");
-  }
+  const withoutHashtags = post
+  .replace(/(?:\s*#[A-Za-z][A-Za-z0-9]*)+\s*$/, "")
+  .trim();
+
+if (!/[.!?]$/.test(withoutHashtags)) {
+  throw new Error("Post appears incomplete");
+}
 
   return true;
 }
@@ -85,7 +89,10 @@ Requirements:
         contents: [{ parts: [{ text: prompt }] }],
         generationConfig: {
           temperature: 0.7,
-          maxOutputTokens: 3000
+          maxOutputTokens: 4096,
+          thinkingConfig: {
+            thinkingLevel: "low"
+            }
         }
       })
     });
