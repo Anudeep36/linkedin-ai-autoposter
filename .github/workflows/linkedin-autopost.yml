@@ -20,16 +20,7 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Verify automation setup
+      - name: Generate LinkedIn post
         env:
-          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: |
-          node -e "
-            for (const key of ['BUFFER_API_KEY', 'GEMINI_API_KEY']) {
-              if (!process.env[key]) {
-                throw new Error(key + ' is missing');
-              }
-            }
-            console.log('Both API secrets are configured.');
-          "
+        run: node autopost.js
