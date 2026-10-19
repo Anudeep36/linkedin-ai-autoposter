@@ -12,6 +12,9 @@ const topics = [
   "AI tools for software developers"
 ];
 
+const sleep = (ms) =>
+  new Promise((resolve) => setTimeout(resolve, ms));
+
 async function generatePost() {
   const apiKey = process.env.GEMINI_API_KEY;
 
@@ -19,13 +22,15 @@ async function generatePost() {
     throw new Error("GEMINI_API_KEY is missing");
   }
 
+  // Rotate topics approximately every two days
   const dayNumber = Math.floor(
     Date.now() / (24 * 60 * 60 * 1000)
   );
 
-  const topic = topics[
-    Math.floor(dayNumber / 2) % topics.length
-  ];
+  const topicIndex =
+    Math.floor(dayNumber / 2) % topics.length;
+
+  const topic = topics[topicIndex];
 
   console.log("Generating content about:", topic);
 
@@ -50,32 +55,86 @@ Requirements:
 - Return only the LinkedIn post
 `;
 
-  const model = "gemini-3.8-flash";
+  // Model name reported by your Gemini API
+  const model =
+    process.env.GEMINI_MODEL || "gemini-3.8-flash";
 
-  const response = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-    {
+  const url =
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+
+  const requestBody = {
+    contents: [
+      {
+        parts: [
+          { text: prompt }
+        ]
+      }
+    ],
+    generationConfig: {
+      temperature: 0.7,
+      maxOutputTokens: 1200
+    }
+  };
+
+  let response;
+  let result;
+
+  const maxAttempts = 5;
+
+  for (
+    let attempt = 1;
+    attempt <= maxAttempts;
+    attempt++
+  ) {
+    console.log(
+      `Gemini API attempt ${attempt}/${maxAttempts}`
+    );
+
+    response = await fetch(url, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         "x-goog-api-key": apiKey
       },
-      body: JSON.stringify({
-        contents: [
-          {
-            parts: [{ text: prompt }]
-          }
-        ],
-        generationConfig: {
-          temperature: 0.7,
-          maxOutputTokens: 1200
-        }
-      })
+      body: JSON.stringify(requestBody)
+    });
+
+    result = await response.json();
+
+    if (response.ok) {
+      console.log("Gemini API request successful");
+      break;
     }
-  );
 
-  const result = await response.json();
+    const retryableErrors = [
+      429,
+      500,
+      502,
+      503,
+      504
+    ];
 
+    if (
+      !retryableErrors.includes(response.status) ||
+      attempt === maxAttempts
+    ) {
+      break;
+    }
+
+    const delay = Math.min(
+      5000 * 2 ** (attempt - 1),
+      60000
+    );
+
+    console.log(
+      `Gemini returned HTTP ${response.status}. ` +
+      `Retrying in ${delay / 1000} seconds...`
+    );
+
+    await sleep(delay);
+  }
+
+  // Check API response
   if (!response.ok) {
     throw new Error(
       `Gemini API error ${response.status}: ` +
@@ -83,21 +142,32 @@ Requirements:
     );
   }
 
+  // Extract generated text
   const post = result.candidates?.[0]?.content?.parts
-    ?.map(part => part.text || "")
+    ?.map((part) => part.text || "")
     .join("")
     .trim();
 
   if (!post) {
-    throw new Error("Gemini returned an empty post");
+    throw new Error(
+      "Gemini returned an empty LinkedIn post"
+    );
   }
 
-  console.log("\nGENERATED LINKEDIN POST:\n");
+  console.log("\n============================");
+  console.log("GENERATED LINKEDIN POST");
+  console.log("============================\n");
+
   console.log(post);
-  console.log("\nGeneration successful.");
+
+  console.log("\n============================");
+  console.log("Generation successful.");
+  console.log("============================");
+
+  return post;
 }
 
-generatePost().catch(error => {
-  console.error(error.message);
+generatePost().catch((error) => {
+  console.error("Automation failed:", error.message);
   process.exitCode = 1;
 });
