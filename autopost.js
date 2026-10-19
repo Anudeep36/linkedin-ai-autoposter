@@ -131,7 +131,14 @@ Requirements:
 
     try {
       validatePost(post || "");
-      return post;
+      
+        const cleanedPost = post
+          .replace(/```(?:javascript|js|typescript|ts)?\s*/gi, "")
+          .replace(/```/g, "")
+          .trim();
+        
+        return cleanedPost;
+
     } catch (error) {
       console.log("Validation failed:", error.message);
       if (attempt === 5) throw error;
