@@ -20,7 +20,8 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Identify Buffer LinkedIn channel
+      - name: Create Buffer test draft
         env:
           BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
-        run: node buffer-test.js
+          BUFFER_CHANNEL_ID: ${{ vars.BUFFER_CHANNEL_ID }}
+        run: node buffer-draft-test.js
