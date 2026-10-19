@@ -187,7 +187,7 @@ async function saveBufferDraft(post) {
           channelId,
           schedulingType: "automatic",
           mode: "addToQueue",
-          saveToDraft: true,
+          saveToDraft: false,
           aiAssisted: true
         }
       }
